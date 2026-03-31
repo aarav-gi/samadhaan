@@ -1,0 +1,86 @@
+import java.util.Properties
+
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    id "dev.flutter.flutter-gradle-plugin"
+    id "com.google.gms.google-services"
+}
+
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+}
+
+android {
+    namespace = "com.samadhaan.app"
+    compileSdk = flutter.compileSdkVersion
+    ndkVersion = flutter.ndkVersion
+
+    flavorDimensions += ["environment"]
+
+    defaultConfig {
+        applicationId = "com.samadhaan.app"
+        minSdk = 23
+        targetSdk = flutter.targetSdkVersion
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        manifestPlaceholders = [
+            appName: "Samadhaan",
+            cleartextTraffic: "false",
+        ]
+    }
+
+    signingConfigs {
+        if (keystorePropertiesFile.exists()) {
+            release {
+                storeFile = file(keystoreProperties['storeFile'])
+                storePassword = keystoreProperties['storePassword']
+                keyAlias = keystoreProperties['keyAlias']
+                keyPassword = keystoreProperties['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            manifestPlaceholders.cleartextTraffic = "true"
+        }
+        release {
+            minifyEnabled true
+            shrinkResources true
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            manifestPlaceholders.cleartextTraffic = "false"
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    productFlavors {
+        dev {
+            dimension "environment"
+            applicationIdSuffix ".dev"
+            versionNameSuffix "-dev"
+            manifestPlaceholders.appName = "Samadhaan Dev"
+            manifestPlaceholders.cleartextTraffic = "true"
+        }
+        staging {
+            dimension "environment"
+            applicationIdSuffix ".staging"
+            versionNameSuffix "-staging"
+            manifestPlaceholders.appName = "Samadhaan Staging"
+            manifestPlaceholders.cleartextTraffic = "false"
+        }
+        prod {
+            dimension "environment"
+            manifestPlaceholders.appName = "Samadhaan"
+            manifestPlaceholders.cleartextTraffic = "false"
+        }
+    }
+}
+
+flutter {
+    source = "../.."
+}

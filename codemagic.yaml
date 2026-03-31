@@ -1,0 +1,104 @@
+workflows:
+  samadhaan-dev-apk:
+    name: Samadhaan Dev APK
+    max_build_duration: 60
+
+    environment:
+      flutter: stable
+      groups:
+        - firebase_credentials
+        - app_config
+      vars:
+        FLAVOR: dev
+        PACKAGE_NAME: "com.example.samadhaan"
+
+    cache:
+      cache_paths:
+        - $FLUTTER_ROOT/.pub-cache
+        - ~/.gradle/caches
+        - ~/.gradle/wrapper
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+
+    scripts:
+      - name: Show Flutter version
+        script: flutter --version
+
+      - name: Get packages
+        script: flutter pub get
+
+      - name: Restore Firebase config
+        script: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
+          else
+            echo "GOOGLE_SERVICES_JSON not set, skipping"
+          fi
+
+      - name: Analyze
+        script: flutter analyze
+
+      - name: Run tests
+        script: flutter test
+
+      - name: Build dev APK
+        script: |
+          flutter build apk --release \
+            --flavor $FLAVOR \
+            --dart-define=SAMADHAAN_FLAVOR=$FLAVOR
+
+    artifacts:
+      - build/**/outputs/**/*.apk
+      - build/**/outputs/**/mapping.txt
+      - flutter_drive.log
+
+  samadhaan-prod-aab:
+    name: Samadhaan Prod AAB
+    max_build_duration: 90
+
+    environment:
+      flutter: stable
+      groups:
+        - firebase_credentials
+        - app_config
+        - android_signing
+      vars:
+        FLAVOR: prod
+        PACKAGE_NAME: "com.example.samadhaan"
+
+    cache:
+      cache_paths:
+        - $FLUTTER_ROOT/.pub-cache
+        - ~/.gradle/caches
+        - ~/.gradle/wrapper
+
+    scripts:
+      - name: Show Flutter version
+        script: flutter --version
+
+      - name: Get packages
+        script: flutter pub get
+
+      - name: Restore Firebase config
+        script: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
+          else
+            echo "GOOGLE_SERVICES_JSON not set, skipping"
+          fi
+
+      - name: Build prod appbundle
+        script: |
+          flutter build appbundle --release \
+            --flavor $FLAVOR \
+            --dart-define=SAMADHAAN_FLAVOR=$FLAVOR
+
+    artifacts:
+      - build/**/outputs/**/*.aab
+      - build/**/outputs/**/mapping.txt
